@@ -34,6 +34,7 @@ const SUFFIXES = [
 // Базы предметов с указанием слота экипировки и характера стат
 // slot: null = нельзя надеть
 // kind: "weapon" | "shield" | "armor_head" | "armor_body" | "armor_waist" | "armor_feet" | "amulet" | "artifact" | "consumable"
+// + новые: "earring" | "ring" | "bracelet" | "cloak"
 interface BaseItem {
   name: string;
   emoji: string;
@@ -41,40 +42,75 @@ interface BaseItem {
 }
 
 const ITEM_BASES: BaseItem[] = [
-  // Оружие (leftHand/rightHand)
+  // Оружие (leftHand/rightHand) — 7 видов
   { name: "меч",     emoji: "⚔",  kind: "weapon" },
   { name: "кинжал",  emoji: "🔪", kind: "weapon" },
   { name: "посох",   emoji: "🪄", kind: "weapon" },
   { name: "молот",   emoji: "🔨", kind: "weapon" },
   { name: "копьё",   emoji: "🔱", kind: "weapon" },
   { name: "секира",  emoji: "🪓", kind: "weapon" },
-  { name: "булава",  emoji: "🔱", kind: "weapon" },
+  { name: "булава",  emoji: "🏏", kind: "weapon" },
   // Щиты
   { name: "щит",     emoji: "🛡", kind: "shield" },
-  // Шлемы
+  { name: "баклер",  emoji: "🪞", kind: "shield" },
+  { name: "павеза",  emoji: "🛡", kind: "shield" },
+  // Шлемы — 4 вида
   { name: "шлем",       emoji: "⛑", kind: "armor_head" },
   { name: "корона",     emoji: "👑", kind: "armor_head" },
   { name: "диадема",    emoji: "✨", kind: "armor_head" },
-  // Нагрудники
+  { name: "барбют",     emoji: "⛑", kind: "armor_head" },
+  // Нагрудники — 4 вида
   { name: "нагрудник",  emoji: "🛡", kind: "armor_body" },
   { name: "кираса",     emoji: "🦺", kind: "armor_body" },
-  // Пояс
+  { name: "латы",       emoji: "🦺", kind: "armor_body" },
+  { name: "бригандина", emoji: "🧥", kind: "armor_body" },
+  // Плащи (НОВОЕ) — 5 видов, slots: cloak
+  { name: "плащ",         emoji: "🧥", kind: "cloak" },
+  { name: "мантия",       emoji: "🧥", kind: "cloak" },
+  { name: "накидка",      emoji: "🎭", kind: "cloak" },
+  { name: "саван",        emoji: "👻", kind: "cloak" },
+  { name: "ошейник-плащ", emoji: "🧣", kind: "cloak" },
+  // Пояс — 3 вида
   { name: "пояс",       emoji: "🟫", kind: "armor_waist" },
-  // Сапоги
+  { name: "кушак",      emoji: "🟫", kind: "armor_waist" },
+  { name: "ремень",     emoji: "🟫", kind: "armor_waist" },
+  // Сапоги — 4 вида
   { name: "сапоги",     emoji: "🥾", kind: "armor_feet" },
   { name: "поножи",     emoji: "🦵", kind: "armor_feet" },
-  // Амулеты
+  { name: "сабо",       emoji: "👟", kind: "armor_feet" },
+  { name: "ботинки",    emoji: "👢", kind: "armor_feet" },
+  // Амулеты/ожерелья — 4 вида
   { name: "амулет",     emoji: "📿", kind: "amulet" },
   { name: "ожерелье",   emoji: "📿", kind: "amulet" },
-  // Артефакты
-  { name: "кольцо",     emoji: "💍", kind: "artifact" },
+  { name: "подвеска",   emoji: "🔱", kind: "amulet" },
+  { name: "горжет",     emoji: "💍", kind: "amulet" },
+  // Серьги (НОВОЕ) — 6 видов, slots: earringL/earringR
+  { name: "серьга",         emoji: "💎", kind: "earring" },
+  { name: "кафф",           emoji: "👂", kind: "earring" },
+  { name: "кольцо-серьга",  emoji: "💍", kind: "earring" },
+  { name: "жемчужная серьга", emoji: "🫧", kind: "earring" },
+  { name: "рубиновая серьга", emoji: "🔴", kind: "earring" },
+  { name: "сапфировая серьга", emoji: "🔵", kind: "earring" },
+  // Кольца (НОВОЕ) — 6 видов, slots: ringL/ringR
+  { name: "кольцо",         emoji: "💍", kind: "ring" },
+  { name: "перстень",       emoji: "💍", kind: "ring" },
+  { name: "печатка",        emoji: "🏅", kind: "ring" },
+  { name: "обруч",          emoji: "⚪", kind: "ring" },
+  { name: "сигнет",         emoji: "🏅", kind: "ring" },
+  { name: "кольцо-проклятие", emoji: "🌀", kind: "ring" },
+  // Браслеты (НОВОЕ) — 5 видов, slots: braceletL/braceletR
+  { name: "браслет",       emoji: "📿", kind: "bracelet" },
+  { name: "наручни",       emoji: "🦾", kind: "bracelet" },
+  { name: "наручь",        emoji: "🦾", kind: "bracelet" },
+  { name: "запястье",      emoji: "⭕", kind: "bracelet" },
+  { name: "оберег",        emoji: "🧿", kind: "bracelet" },
+  // Артефакты — разное (6 видов)
   { name: "перчатки",   emoji: "🧤", kind: "artifact" },
-  { name: "плащ",       emoji: "🧥", kind: "artifact" },
   { name: "наплечники", emoji: "🎽", kind: "artifact" },
   { name: "скипетр",    emoji: "🪄", kind: "artifact" },
   { name: "орб",        emoji: "🔮", kind: "artifact" },
   { name: "талисман",   emoji: "🧿", kind: "artifact" },
-  { name: "печатка",    emoji: "Stamp", kind: "artifact" },
+  { name: "реликварий", emoji: "🏺", kind: "artifact" },
   // Расходники (не надеваются)
   { name: "зелье здоровья", emoji: "🧪", kind: "consumable" },
   { name: "зелье маны",     emoji: "💧", kind: "consumable" },
@@ -89,7 +125,7 @@ const ITEM_BASES: BaseItem[] = [
   { name: "фрагмент",   emoji: "🧩", kind: "material" },
   { name: "эссенция",   emoji: "🔆", kind: "material" },
   { name: "слиток",     emoji: "🪙", kind: "material" },
-  // Драгоценности (артефакты — можно надеть)
+  // Драгоценные камни (артефакты — можно надеть)
   { name: "жемчужина", emoji: "🫧", kind: "artifact" },
   { name: "рубин",     emoji: "🔴", kind: "artifact" },
   { name: "сапфир",    emoji: "🔵", kind: "artifact" },
@@ -123,14 +159,17 @@ function slotForKind(kind: string): EquipSlotId | null {
     case "weapon":
     case "shield":
       // конкретная рука выбирается игроком при надевании — храним как any-hand
-      // но всё равно помечаем какEquipSlotId для категории "any"
       return "leftHand"; // заглушка — real slot определяется при надевании
     case "armor_head":   return "head";
     case "armor_body":   return "body";
     case "armor_waist":  return "waist";
     case "armor_feet":   return "feet";
     case "amulet":       return "amulet";
-    case "artifact":     return "artifact1"; // заглушка — реальные артефактные слоты
+    case "cloak":        return "cloak";        // НОВОЕ
+    case "earring":      return "earringL";     // НОВОЕ — заглушка, реальный slot выбирается
+    case "ring":         return "ringL";        // НОВОЕ
+    case "bracelet":     return "braceletL";    // НОВОЕ
+    case "artifact":     return "artifact1";    // заглушка
     default:             return null; // consumable, material
   }
 }
@@ -144,6 +183,10 @@ export type ItemCategory =
   | "armor_waist"
   | "armor_feet"
   | "amulet"
+  | "cloak"           // НОВОЕ
+  | "earring"         // НОВОЕ
+  | "ring"            // НОВОЕ
+  | "bracelet"        // НОВОЕ
   | "artifact"
   | "consumable"
   | "material";
@@ -155,12 +198,42 @@ function statsForKind(kind: string, mult: number): ItemStats {
   const def = Math.max(0, Math.round(randIntStats(kind, mult, "def")));
   const spd = Math.max(0, Math.round(randIntStats(kind, mult, "spd")));
   const luk = Math.max(0, Math.round(randIntStats(kind, mult, "luk")));
-  return { attack: atk, defense: def, speed: spd, luck: luk };
+  const stats: ItemStats = { attack: atk, defense: def, speed: spd, luck: luk };
+  // Магические параметры по типу:
+  if (kind === "weapon") {
+    if (Math.random() < 0.4) stats.magPower = Math.max(1, Math.round(mult * (1 + Math.random())));
+  } else if (kind === "amulet") {
+    stats.magPower = Math.max(1, Math.round(mult * 0.8));
+  } else if (kind === "artifact") {
+    if (Math.random() < 0.5) stats.magDefense = Math.max(1, Math.round(mult * 0.6));
+  } else if (kind === "armor_body" || kind === "armor_waist") {
+    stats.maxHp = Math.max(5, Math.round(mult * 10 * (1 + Math.random())));
+  } else if (kind === "cloak") {
+    // Плащ: luck + magDefense (мощная магическая защита)
+    stats.magDefense = Math.max(1, Math.round(mult * 1.0));
+    if (Math.random() < 0.3) stats.magPower = Math.max(1, Math.round(mult * 0.6));
+  } else if (kind === "earring") {
+    // Серьги: luck + magPower (магический аксессуар)
+    stats.magPower = Math.max(1, Math.round(mult * 0.7));
+    if (Math.random() < 0.4) stats.magDefense = Math.max(1, Math.round(mult * 0.5));
+  } else if (kind === "ring") {
+    // Кольца: versatile — luck + attack или magPower
+    if (Math.random() < 0.5) {
+      stats.attack = Math.max(1, Math.round(randIntStats("ring", mult, "atk")));
+    } else {
+      stats.magPower = Math.max(1, Math.round(mult * 0.8));
+    }
+    if (Math.random() < 0.3) stats.maxHp = Math.max(5, Math.round(mult * 5));
+  } else if (kind === "bracelet") {
+    // Браслеты: speed + defense + magDefense
+    stats.magDefense = Math.max(1, Math.round(mult * 0.7));
+    if (Math.random() < 0.5) stats.maxHp = Math.max(5, Math.round(mult * 8));
+  }
+  return stats;
 }
 
-// детерминированный ролл стат по типу — для разнообразия используем mulberry32 с seed = kind+mult
+// детерминированный ролл стат по типу
 function randIntStats(kind: string, mult: number, stat: "atk" | "def" | "spd" | "luk"): number {
-  // базовые значения по типу
   const base: Record<string, { atk: number; def: number; spd: number; luk: number }> = {
     weapon:        { atk: 3, def: 0, spd: 0, luk: 0 },
     shield:        { atk: 0, def: 3, spd: 0, luk: 0 },
@@ -170,11 +243,15 @@ function randIntStats(kind: string, mult: number, stat: "atk" | "def" | "spd" | 
     armor_feet:    { atk: 0, def: 1, spd: 3, luk: 0 },
     amulet:        { atk: 0, def: 0, spd: 0, luk: 4 },
     artifact:      { atk: 1, def: 1, spd: 1, luk: 2 },
+    // НОВЫЕ типы:
+    cloak:         { atk: 0, def: 1, spd: 1, luk: 3 },    // плащ — удача/скорость
+    earring:       { atk: 0, def: 0, spd: 1, luk: 4 },    // серьга — удача
+    ring:          { atk: 2, def: 0, spd: 1, luk: 2 },    // кольцо — атака/удача
+    bracelet:      { atk: 0, def: 2, spd: 3, luk: 1 },    // браслет — защита/скорость
     consumable:    { atk: 0, def: 0, spd: 0, luk: 0 },
     material:      { atk: 0, def: 0, spd: 0, luk: 0 },
   };
   const b = base[kind] ?? base.artifact;
-  // лёгкий разброс ±20%
   const variance = 0.8 + Math.random() * 0.5;
   return Math.floor(b[stat] * mult * variance);
 }
@@ -287,16 +364,13 @@ export function getIconId(emoji: string): string | null {
 export function itemCategory(itemId: string): ItemCategory {
   const it = ALL_ITEMS.find((i) => i.id === itemId);
   if (!it) return "consumable";
-  // восстанавливаем kind по slot/stats — проще: ищем по emoji+name
-  // но у нас есть только slot. Используем slot:
   if (it.slot === null) {
-    // расходник или материал — различаем по эмодзи
     if (it.emoji === "🧪" || it.emoji === "💧" || it.emoji === "💪" ||
         it.emoji === "🍀" || it.emoji === "💨" || it.emoji === "🍷") return "consumable";
     return "material";
   }
   // оружие даёт attack > 0 без defense; щит — defense > 0 без attack
-  if (it.slot === "leftHand") {
+  if (it.slot === "leftHand" || it.slot === "rightHand") {
     return it.stats.attack > it.stats.defense ? "weapon" : "shield";
   }
   if (it.slot === "head") return "armor_head";
@@ -304,5 +378,9 @@ export function itemCategory(itemId: string): ItemCategory {
   if (it.slot === "waist") return "armor_waist";
   if (it.slot === "feet") return "armor_feet";
   if (it.slot === "amulet") return "amulet";
+  if (it.slot === "cloak") return "cloak";                       // НОВОЕ
+  if (it.slot === "earringL" || it.slot === "earringR") return "earring";      // НОВОЕ
+  if (it.slot === "ringL" || it.slot === "ringR") return "ring";              // НОВОЕ
+  if (it.slot === "braceletL" || it.slot === "braceletR") return "bracelet"; // НОВОЕ
   return "artifact";
 }

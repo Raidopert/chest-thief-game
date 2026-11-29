@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { useGameStore } from "@/lib/game/store";
 import { EQUIP_SLOTS, RARITY_BY_ID, type EquipSlotId, type ItemStats } from "@/lib/game/config";
+import { ItemIcon } from "./ItemIcon";
 
 // Карточка предмета при тапе — показывает детали + сравнение + 4 кнопки
 interface Props {
@@ -35,8 +36,17 @@ export default function ItemCard({ stack, onClose }: Props) {
   let comparison: { stats: ItemStats; name: string } | null = null;
   if (canEquip && stack.slot) {
     const candidates = EQUIP_SLOTS.filter((s) => {
+      // Оружие/щит — в любую руку
       if (stack.slot === "leftHand") return s.id === "leftHand" || s.id === "rightHand";
+      // Артефакты — в любой artifact-слот
       if (stack.slot?.startsWith("artifact")) return s.id.startsWith("artifact");
+      // Серьги — в любой earring-слот
+      if (stack.slot === "earringL") return s.id === "earringL" || s.id === "earringR";
+      // Кольца — в любой ring-слот
+      if (stack.slot === "ringL") return s.id === "ringL" || s.id === "ringR";
+      // Браслеты — в любой bracelet-слот
+      if (stack.slot === "braceletL") return s.id === "braceletL" || s.id === "braceletR";
+      // Прочее — точное совпадение
       return s.id === stack.slot;
     });
     for (const c of candidates) {
@@ -72,9 +82,7 @@ export default function ItemCard({ stack, onClose }: Props) {
       >
         {/* Заголовок */}
         <div className="flex items-center gap-3 mb-3">
-          <span className="text-3xl" style={{ filter: `drop-shadow(0 0 8px ${r.color})` }}>
-            {stack.emoji}
-          </span>
+          <ItemIcon emoji={stack.emoji} rarity={stack.rarity} size={48} />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-bold text-zinc-100 truncate gothic-font">{stack.name}</div>
             <div className="text-xs font-mono" style={{ color: r.color }}>
@@ -86,16 +94,22 @@ export default function ItemCard({ stack, onClose }: Props) {
         {/* Статы с сравнением */}
         {canEquip && (
           <div className="grid grid-cols-2 gap-1.5 mb-3">
-            {(["attack", "defense", "speed", "luck"] as const).map((stat) => {
-              const val = stack.stats[stat];
-              if (val === 0) return null;
-              const diff = statDiff(val, comparison?.stats[stat] ?? 0);
-              const labels = { attack: "⚔ АТК", defense: "🛡 ЗАЩ", speed: "💨 СКР", luck: "🍀 УДЧ" };
+            {([
+              { key: "attack", label: "⚔ АТК", val: stack.stats.attack },
+              { key: "defense", label: "🛡 ЗАЩ", val: stack.stats.defense },
+              { key: "speed", label: "💨 СКР", val: stack.stats.speed },
+              { key: "luck", label: "🍀 УДЧ", val: stack.stats.luck },
+              { key: "magPower", label: "✨ МАГ", val: (stack.stats as any).magPower ?? 0 },
+              { key: "magDefense", label: "🛡 М.ЗАЩ", val: (stack.stats as any).magDefense ?? 0 },
+              { key: "maxHp", label: "❤ HP", val: (stack.stats as any).maxHp ?? 0 },
+            ] as const).map((stat) => {
+              if (!stat.val || stat.val === 0) return null;
+              const diff = statDiff(stat.val, (comparison?.stats as any)?.[stat.key] ?? 0);
               return (
-                <div key={stat} className="rounded-lg bg-black/40 p-2 flex items-center justify-between">
-                  <span className="text-xs text-zinc-400">{labels[stat]}</span>
+                <div key={stat.key} className="rounded-lg bg-black/40 p-2 flex items-center justify-between">
+                  <span className="text-xs text-zinc-400">{stat.label}</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-zinc-200">{val}</span>
+                    <span className="text-sm font-bold text-zinc-200">{stat.val}</span>
                     {diff && <span className="text-[10px] font-mono" style={{ color: diff.color }}>{diff.text}</span>}
                   </div>
                 </div>
@@ -119,9 +133,9 @@ export default function ItemCard({ stack, onClose }: Props) {
           </span>
         </div>
 
-        {/* Кнопки */}
+        {/* Кнопки — премиум стиль */}
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => { sellStack(stack.uid); onClose(); }} className="gothic-ornate-btn py-2.5 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 text-emerald-200 text-xs font-bold transition-colors">
+          <button onClick={() => { sellStack(stack.uid); onClose(); }} className="btn-cursed-silver py-2.5 rounded-lg text-xs font-bold">
             💰 Продать
           </button>
           {canEquip ? (
@@ -129,11 +143,14 @@ export default function ItemCard({ stack, onClose }: Props) {
               const cands = EQUIP_SLOTS.filter((s) => {
                 if (stack.slot === "leftHand") return s.id === "leftHand" || s.id === "rightHand";
                 if (stack.slot?.startsWith("artifact")) return s.id.startsWith("artifact");
+                if (stack.slot === "earringL") return s.id === "earringL" || s.id === "earringR";
+                if (stack.slot === "ringL") return s.id === "ringL" || s.id === "ringR";
+                if (stack.slot === "braceletL") return s.id === "braceletL" || s.id === "braceletR";
                 return s.id === stack.slot;
               });
               const free = cands.find((s) => !equipped[s.id]) ?? cands[0];
               if (free) { equipItem(stack.uid, free.id); onClose(); }
-            }} className="gothic-ornate-btn py-2.5 rounded-lg bg-cyan-900/50 hover:bg-cyan-800/60 text-cyan-200 text-xs font-bold transition-colors">
+            }} className="btn-blood-gold py-2.5 rounded-lg text-xs font-bold">
               ⚔ Надеть
             </button>
           ) : (
@@ -142,12 +159,12 @@ export default function ItemCard({ stack, onClose }: Props) {
             </div>
           )}
           {canEquip && stack.count >= 5 && (
-            <button onClick={() => { craftItems(stack.itemId); onClose(); }} className="gothic-ornate-btn py-2.5 rounded-lg bg-amber-900/50 hover:bg-amber-800/60 text-amber-200 text-xs font-bold transition-colors">
+            <button onClick={() => { craftItems(stack.itemId); onClose(); }} className="btn-royal-velvet py-2.5 rounded-lg text-xs font-bold">
               ⚗ Крафт 5→1
             </button>
           )}
           {canEquip && (
-            <button onClick={() => { sacrificeItem(stack.uid, 1); onClose(); }} className="gothic-ornate-btn py-2.5 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 text-purple-200 text-xs font-bold transition-colors">
+            <button onClick={() => { sacrificeItem(stack.uid, 1); onClose(); }} className="btn-infernal-bronze py-2.5 rounded-lg text-xs font-bold">
               🙏 Жертва
             </button>
           )}

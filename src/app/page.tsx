@@ -15,6 +15,7 @@ import QuestsModal from "@/components/game/QuestsModal";
 import AltarModal from "@/components/game/AltarModal";
 import PrestigeModal from "@/components/game/PrestigeModal";
 import UpgradesModal from "@/components/game/UpgradesModal";
+import WheelModal from "@/components/game/WheelModal";
 import EventBanner from "@/components/game/EventBanner";
 import QuickSellFab from "@/components/game/QuickSellFab";
 import NoticeToast from "@/components/game/NoticeToast";
@@ -30,6 +31,7 @@ export default function Home() {
   const [altarOpen, setAltarOpen] = useState(false);
   const [prestigeOpen, setPrestigeOpen] = useState(false);
   const [upgradesOpen, setUpgradesOpen] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(false);
   const hydrated = useGameStore((s) => s.hydrated);
   const totalClicks = useGameStore((s) => s.stats.totalClicks);
   const chestsOpened = useGameStore((s) => s.stats.chestsOpened);
@@ -51,6 +53,7 @@ export default function Home() {
   const clickClicker = useGameStore((s) => s.clickClicker);
   const autoClickerLevel = useGameStore((s) => s.upgrades.auto_clicker ?? 0);
   const checkEvents = useGameStore((s) => s.checkEvents);
+  const regenTick = useGameStore((s) => s.regenTick);
 
   // === Единый главный игровой loop ===
   // Раньше было 5 setInterval — теперь один с приоритетным расписанием.
@@ -63,6 +66,7 @@ export default function Home() {
     let lastDaily = 0;
     let lastAutoClick = 0;
     let lastEventCheck = 0;
+    let lastRegen = 0;
     const SPAWN_MS = SPAWN_INTERVAL_MS;
     const PRUNE_MS = 800;
     const BATTLE_MS = 250;
@@ -70,6 +74,7 @@ export default function Home() {
     const DAILY_MS = 60_000;
     const AUTO_CLICK_MS = 2000;
     const EVENT_CHECK_MS = 1000;
+    const REGEN_MS = 1000;  // регенерация HP/маны раз в секунду
 
     const start = Date.now();
     let raf = 0;
@@ -107,6 +112,11 @@ export default function Home() {
         clearLuckIfExpired(now);
         lastLuck = now;
       }
+      // Регенерация HP и маны
+      if (now - lastRegen >= REGEN_MS) {
+        regenTick(now);
+        lastRegen = now;
+      }
       // Dailies сброс
       if (now - lastDaily >= DAILY_MS) {
         resetDailiesIfNewDay();
@@ -119,10 +129,10 @@ export default function Home() {
     setTimeout(() => spawnChestTick(), 500);
     setTimeout(() => spawnChestTick(), 1200);
     resetDailiesIfNewDay();
-    lastDaily = start; lastLuck = start; lastPrune = start; lastSpawn = start; lastAutoClick = start; lastEventCheck = start;
+    lastDaily = start; lastLuck = start; lastPrune = start; lastSpawn = start; lastAutoClick = start; lastEventCheck = start; lastRegen = start;
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [spawnChestTick, pruneChests, battleTick, clearLuckIfExpired, resetDailiesIfNewDay, clickClicker, autoClickerLevel, checkEvents]);
+  }, [spawnChestTick, pruneChests, battleTick, clearLuckIfExpired, resetDailiesIfNewDay, clickClicker, autoClickerLevel, checkEvents, regenTick]);
 
   // T3: Keyboard shortcuts — хоткеи для вкладок, ключей, модалок
   useEffect(() => {
@@ -151,10 +161,12 @@ export default function Home() {
       else if (key === "u") setUpgradesOpen(true);
       // P — престиж
       else if (key === "p") setPrestigeOpen(true);
+      // W — колесо фортуны
+      else if (key === "w") setWheelOpen(true);
       // Escape — закрыть все модалки
       else if (key === "escape") {
         setShopOpen(false); setQuestsOpen(false); setAltarOpen(false);
-        setPrestigeOpen(false); setUpgradesOpen(false);
+        setPrestigeOpen(false); setUpgradesOpen(false); setWheelOpen(false);
       }
     };
     window.addEventListener("keydown", handler);
@@ -286,9 +298,20 @@ export default function Home() {
       <AltarModal open={altarOpen} onClose={() => setAltarOpen(false)} />
       <PrestigeModal open={prestigeOpen} onClose={() => setPrestigeOpen(false)} />
       <UpgradesModal open={upgradesOpen} onClose={() => setUpgradesOpen(false)} />
+      <WheelModal open={wheelOpen} onClose={() => setWheelOpen(false)} />
       <LootReveal />
       <NoticeToast />
       <QuickSellFab />
+
+      {/* FAB для Колеса Фортуны */}
+      <button
+        onClick={() => setWheelOpen(true)}
+        className="btn-infernal-bronze fixed bottom-4 left-4 z-30 px-3 py-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-lg"
+        title="Колесо Фортуны (W)"
+      >
+        <span className="text-base">🎡</span>
+        <span>Фортуна</span>
+      </button>
     </div>
   );
 }

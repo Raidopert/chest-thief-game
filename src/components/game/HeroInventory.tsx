@@ -14,6 +14,7 @@ import {
 } from "@/lib/game/config";
 import { itemCategory } from "@/lib/game/items";
 import { assetUrl } from "@/lib/utils";
+import { ItemIcon } from "./ItemIcon";
 
 interface Props {
   onPickItemForSlot?: (slot: EquipSlotId) => void;
@@ -39,9 +40,13 @@ function computeStats(equipped: Record<string, { stats: ItemStats } | undefined>
 export default function HeroInventory({ onPickItemForSlot }: Props) {
   const equipped = useGameStore((s) => s.equipped);
   const unequipSlot = useGameStore((s) => s.unequipSlot);
+  const equipItem = useGameStore((s) => s.equipItem);
+  const isSlotCompatible = useGameStore((s) => s.isSlotCompatible);
+  const inventory = useGameStore((s) => s.inventory);
   const heroLevel = useGameStore((s) => s.battle.heroLevel);
   const heroStats = useMemo(() => computeStats(equipped, heroLevel), [equipped, heroLevel]);
   const [selectedSlot, setSelectedSlot] = useState<EquipSlotId | null>(null);
+  const [dragOverSlot, setDragOverSlot] = useState<EquipSlotId | null>(null);
 
   const handleClickSlot = (slotId: EquipSlotId) => {
     const item = equipped[slotId];
@@ -53,6 +58,24 @@ export default function HeroInventory({ onPickItemForSlot }: Props) {
     // иначе открываем выбор предмета
     setSelectedSlot(slotId);
     onPickItemForSlot?.(slotId);
+  };
+
+  // === Drag & Drop: обработка dropping предмета на слот ===
+  const handleDropOnSlot = (slotId: EquipSlotId, e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOverSlot(null);
+    const stackUid = e.dataTransfer.getData("text/plain");
+    if (!stackUid) return;
+    // Находим предмет в инвентаре
+    const stack = inventory.find((s) => s.uid === stackUid);
+    if (!stack) return;
+    // Проверяем совместимость слота
+    if (!isSlotCompatible(stack.slot, slotId)) {
+      // Несовместимо — ничего не делаем
+      return;
+    }
+    // Если в слоте уже есть предмет — equipItem автоматически снимет старый в инвентарь (Diablo-механика)
+    equipItem(stack.uid, slotId);
   };
 
   // ширина и высота контейнера для масштабирования ячеек
@@ -117,53 +140,74 @@ export default function HeroInventory({ onPickItemForSlot }: Props) {
 
         {/* ячейки экипировки поверх AI-арта героя */}
         {/* ячейки экипировки поверх AI-арта героя */}
-        {/* координаты ячеек — в % от 0..100 по x и y, где y=100 это низ силуэта (280), y=104 для артефактов снизу */}
+        {/* СТАТИЧНЫЕ слоты экипировки — без motion анимаций, фиксированное положение */}
         {EQUIP_SLOTS.map((slot) => {
           const item = equipped[slot.id];
           const rarity = item ? RARITY_BY_ID[item.rarity] : null;
-          // конвертируем y > 100 в позицию ниже силуэта (для артефактов)
           const yPos = slot.y > 100 ? slot.y : slot.y;
           const isArtifact = slot.id.startsWith("artifact");
+          const isDragOver = dragOverSlot === slot.id;
+          // Для мелких слотов (серьги/кольца/браслеты) — меньше шрифт
+          const isSmallSlot = slot.w < 0.10;
           return (
-            <motion.button
+            <button
               key={slot.id}
               onClick={() => handleClickSlot(slot.id)}
-              title={slot.name}
-              className="absolute rounded-md flex items-center justify-center transition-all hover:scale-110"
+              onDrop={(e) => handleDropOnSlot(slot.id, e)}
+              onDragOver={(e) => { e.preventDefault(); setDragOverSlot(slot.id); }}
+              onDragLeave={() => setDragOverSlot((s) => s === slot.id ? null : s)}
+              title={slot.name + (item ? ` — ${item.name}` : "")}
+              className="absolute rounded-md flex items-center justify-center transition-colors cursor-pointer"
               style={{
                 left: `${slot.x}%`,
                 top: `${yPos}%`,
                 width: `${slot.w * 100}%`,
                 height: `${slot.h * 100}%`,
                 transform: "translate(-50%, -50%)",
-                background: item
-                  ? `linear-gradient(180deg, ${rarity!.color}55, ${rarity!.color}22)`
-                  : "rgba(0,0,0,0.4)",
-                border: item
-                  ? `2px solid ${rarity!.color}`
-                  : `1.5px dashed ${isArtifact ? "#5b3a1a" : "#7a5a32"}`,
-                boxShadow: item ? `0 0 10px ${rarity!.glow}` : "none",
+                background: isDragOver
+                  ? "rgba(34,197,94,0.4)"
+                  : item
+                    ? `linear-gradient(180deg, ${rarity!.color}55, ${rarity!.color}22)`
+                    : "rgba(0,0,0,0.5)",
+                border: isDragOver
+                  ? "2px solid #22c55e"
+                  : item
+                    ? `2px solid ${rarity!.color}`
+                    : `1.5px dashed ${isArtifact ? "#5b3a1a" : "#7a5a32"}`,
+                boxShadow: isDragOver
+                  ? "0 0 16px rgba(34,197,94,0.8)"
+                  : item ? `0 0 10px ${rarity!.glow}` : "none",
+                // Без hover scale — статичные как просил пользователь
               }}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
             >
               {item ? (
-                <span className="text-base" style={{ filter: `drop-shadow(0 0 4px ${rarity!.color})` }}>
-                  {item.emoji}
-                </span>
+                <ItemIcon
+                  emoji={item.emoji}
+                  rarity={item.rarity}
+                  size={isSmallSlot ? 22 : 32}
+                />
               ) : (
-                <span className="text-[11px] text-zinc-500 font-mono uppercase">
+                <span className={`text-zinc-600 font-mono uppercase ${isSmallSlot ? "text-[7px]" : "text-[10px]"}`}>
                   {slot.name.split(" ")[0]}
                 </span>
               )}
-            </motion.button>
+              {/* Индикатор DnD-приёмника — статичный, без анимации */}
+              {isDragOver && (
+                <div
+                  className="absolute inset-0 rounded-md pointer-events-none"
+                  style={{
+                    background: "radial-gradient(circle, rgba(34,197,94,0.3) 0%, transparent 70%)",
+                  }}
+                />
+              )}
+            </button>
           );
         })}
       </div>
 
       {/* Подсказка */}
       <div className="text-[10px] text-zinc-500 text-center mt-2 font-mono">
-        Клик по ячейке с предметом — снять. Клик по пустой — открыть выбор.
+        Клик — снять/выбрать · Перетащи предмет из сумки на слот — надеть
       </div>
 
       {/* Панель выбора предмета для слота */}
@@ -327,9 +371,7 @@ function SlotPicker({ slotId, onClose }: { slotId: EquipSlotId; onClose: () => v
                     border: `1px solid ${r.color}55`,
                   }}
                 >
-                  <span className="text-xl" style={{ filter: `drop-shadow(0 0 3px ${r.color}66)` }}>
-                    {stack.emoji}
-                  </span>
+                  <ItemIcon emoji={stack.emoji} rarity={stack.rarity} size={32} />
                   <div className="flex-1 text-left min-w-0">
                     <div className="text-xs font-bold text-zinc-200 truncate">
                       {stack.name}

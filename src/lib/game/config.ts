@@ -22,13 +22,14 @@ export interface Rarity {
 }
 
 // 7 редкостей, веса подобраны так, чтобы сумма = 1000
+// РЕЖЕ редкие вещи: legendary/mythic/divine — значительно реже
 export const RARITIES: Rarity[] = [
   {
     id: "common",
     name: "Обычный",
     color: "#9ca3af",
     glow: "rgba(156,163,175,0.55)",
-    weight: 500,
+    weight: 600,           // было 500 → 60% (чаще обычные)
     itemCount: 500,
     valueMin: 1,
     valueMax: 8,
@@ -39,7 +40,7 @@ export const RARITIES: Rarity[] = [
     name: "Необычный",
     color: "#22c55e",
     glow: "rgba(34,197,94,0.55)",
-    weight: 250,
+    weight: 270,           // было 250 → 27%
     itemCount: 250,
     valueMin: 8,
     valueMax: 35,
@@ -50,7 +51,7 @@ export const RARITIES: Rarity[] = [
     name: "Редкий",
     color: "#3b82f6",
     glow: "rgba(59,130,246,0.6)",
-    weight: 150,
+    weight: 100,           // было 150 → 10% (реже)
     itemCount: 150,
     valueMin: 35,
     valueMax: 140,
@@ -61,7 +62,7 @@ export const RARITIES: Rarity[] = [
     name: "Эпический",
     color: "#a855f7",
     glow: "rgba(168,85,247,0.65)",
-    weight: 70,
+    weight: 25,            // было 70 → 2.5% (значительно реже)
     itemCount: 70,
     valueMin: 140,
     valueMax: 600,
@@ -72,7 +73,7 @@ export const RARITIES: Rarity[] = [
     name: "Легендарный",
     color: "#f59e0b",
     glow: "rgba(245,158,11,0.7)",
-    weight: 22,
+    weight: 4,             // было 22 → 0.4% (редкий!)
     itemCount: 22,
     valueMin: 600,
     valueMax: 2500,
@@ -83,7 +84,7 @@ export const RARITIES: Rarity[] = [
     name: "Мифический",
     color: "#ef4444",
     glow: "rgba(239,68,68,0.75)",
-    weight: 6,
+    weight: 0.8,           // было 6 → 0.08% (очень редкий!)
     itemCount: 6,
     valueMin: 2500,
     valueMax: 12000,
@@ -94,7 +95,7 @@ export const RARITIES: Rarity[] = [
     name: "Божественный",
     color: "#fbbf24",
     glow: "rgba(251,191,36,0.9)",
-    weight: 2,
+    weight: 0.2,           // было 2 → 0.02% (легендарно редкий!)
     itemCount: 2,
     valueMin: 12000,
     valueMax: 60000,
@@ -133,6 +134,7 @@ export interface KeyType {
 }
 
 // 5 редкостей ключей. Сумма dropChance = 10000 (100% для случая когда вообще упал ключ)
+// РЕЖЕ редкие ключи: silver/golden выпадают значительно реже — их надо заслужить.
 export const KEY_TYPES: KeyType[] = [
   {
     id: "rusty",
@@ -140,7 +142,7 @@ export const KEY_TYPES: KeyType[] = [
     color: "#9ca3af",
     emoji: "🗝",
     qualityBoost: 0.0,
-    dropChance: 5000,
+    dropChance: 6500,        // было 5000 → 65% (чаще)
     holdTimeMs: 400,
   },
   {
@@ -149,7 +151,7 @@ export const KEY_TYPES: KeyType[] = [
     color: "#94a3b8",
     emoji: "🔑",
     qualityBoost: 0.12,
-    dropChance: 2800,
+    dropChance: 2500,        // было 2800 → 25%
     holdTimeMs: 700,
   },
   {
@@ -158,7 +160,7 @@ export const KEY_TYPES: KeyType[] = [
     color: "#d97706",
     emoji: "🪙",
     qualityBoost: 0.28,
-    dropChance: 1400,
+    dropChance: 800,         // было 1400 → 8% (реже)
     holdTimeMs: 1000,
   },
   {
@@ -167,7 +169,7 @@ export const KEY_TYPES: KeyType[] = [
     color: "#e5e7eb",
     emoji: "🔮",
     qualityBoost: 0.5,
-    dropChance: 600,
+    dropChance: 180,         // было 600 → 1.8% (значительно реже)
     holdTimeMs: 1200,
     shopPrice: 1500,
   },
@@ -177,7 +179,7 @@ export const KEY_TYPES: KeyType[] = [
     color: "#fbbf24",
     emoji: "🌟",
     qualityBoost: 0.78,
-    dropChance: 200,
+    dropChance: 20,          // было 200 → 0.2% (очень редко!)
     holdTimeMs: 1400,
     shopPrice: 12000,
   },
@@ -192,7 +194,7 @@ export const KEY_BY_ID: Record<KeyRarity, KeyType> = KEY_TYPES.reduce(
 );
 
 // Шанс, что один клик по кликеру вообще уронит ключ (остальное — просто "сила клика")
-export const KEY_DROP_RATE_PER_CLICK = 0.18; // 18% за клик
+export const KEY_DROP_RATE_PER_CLICK = 0.12; // 12% за клик (было 18% — реже)
 
 export type ChestVisualKind =
   | "wooden"
@@ -365,20 +367,23 @@ export type EquipSlotId =
   | "head"        // шлем
   | "amulet"      // ожерелье
   | "body"        // нагрудник
+  | "cloak"       // плащ (НОВОЕ)
   | "leftHand"    // левая рука (оружие или щит) — душит воришку
   | "rightHand"   // правая рука (оружие или щит) — авто-боец
   | "waist"       // пояс
   | "feet"        // сапоги
+  | "earringL"    // серьга левая (НОВОЕ)
+  | "earringR"    // серьга правая (НОВОЕ)
+  | "ringL"       // кольцо левое (НОВОЕ)
+  | "ringR"       // кольцо правое (НОВОЕ)
+  | "braceletL"   // браслет левый (НОВОЕ)
+  | "braceletR"   // браслет правый (НОВОЕ)
   | "artifact1"
   | "artifact2"
   | "artifact3"
   | "artifact4"
   | "artifact5"
-  | "artifact6"
-  | "artifact7"
-  | "artifact8"
-  | "artifact9"
-  | "artifact10";
+  | "artifact6";
 
 export interface EquipSlot {
   id: EquipSlotId;
@@ -390,43 +395,74 @@ export interface EquipSlot {
   w: number;  // доля от ширины
   h: number;
   // категория предметов которые можно вставить
-  category: "weapon" | "shield" | "armor" | "amulet" | "artifact" | "any";
+  category: "weapon" | "shield" | "armor" | "amulet" | "artifact" | "earring" | "ring" | "bracelet" | "cloak" | "any";
+  // Статичные слоты — НЕ плавающие, фиксированное положение на силуэте
+  fixed?: boolean;
 }
 
-// 16 ячеек экипировки на силуэте героя (1 голова + 1 амулет + 1 тело + 2 руки + 1 пояс + 1 сапоги + 10 артефактов)
+// 21 ячейка экипировки: 8 основных на силуэте + 2 серьги + 2 кольца + 2 браслета + 1 плащ + 6 артефактов
+// Все слоты СТАТИЧНЫЕ — fixed положение, никаких motion.div animate на самих слотах
 export const EQUIP_SLOTS: EquipSlot[] = [
-  { id: "head",      name: "Голова",      x: 50, y: 12, w: 0.18, h: 0.10, category: "armor" },
-  { id: "amulet",    name: "Ожерелье",    x: 50, y: 26, w: 0.14, h: 0.08, category: "amulet" },
-  { id: "body",      name: "Нагрудник",   x: 50, y: 38, w: 0.22, h: 0.16, category: "armor" },
-  { id: "leftHand",  name: "Левая рука",  x: 22, y: 42, w: 0.16, h: 0.12, category: "any" },
-  { id: "rightHand", name: "Правая рука", x: 78, y: 42, w: 0.16, h: 0.12, category: "any" },
-  { id: "waist",     name: "Пояс",        x: 50, y: 54, w: 0.20, h: 0.06, category: "armor" },
-  { id: "feet",      name: "Сапоги",      x: 50, y: 82, w: 0.22, h: 0.10, category: "armor" },
-  // артефакты: 2 ряда по 5 (внизу, под силуэтом)
-  { id: "artifact1",  name: "Артефакт 1",  x: 12, y: 95, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact2",  name: "Артефакт 2",  x: 31, y: 95, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact3",  name: "Артефакт 3",  x: 50, y: 95, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact4",  name: "Артефакт 4",  x: 69, y: 95, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact5",  name: "Артефакт 5",  x: 88, y: 95, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact6",  name: "Артефакт 6",  x: 12, y: 104, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact7",  name: "Артефакт 7",  x: 31, y: 104, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact8",  name: "Артефакт 8",  x: 50, y: 104, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact9",  name: "Артефакт 9",  x: 69, y: 104, w: 0.12, h: 0.07, category: "artifact" },
-  { id: "artifact10", name: "Артефакт 10", x: 88, y: 104, w: 0.12, h: 0.07, category: "artifact" },
+  // Основные — на силуэте героя
+  { id: "head",      name: "Голова",      x: 50, y: 12, w: 0.18, h: 0.10, category: "armor", fixed: true },
+  { id: "amulet",    name: "Ожерелье",    x: 50, y: 26, w: 0.14, h: 0.08, category: "amulet", fixed: true },
+  { id: "body",      name: "Нагрудник",   x: 50, y: 38, w: 0.22, h: 0.16, category: "armor", fixed: true },
+  { id: "cloak",     name: "Плащ",        x: 78, y: 32, w: 0.14, h: 0.18, category: "cloak", fixed: true },
+  { id: "leftHand",  name: "Левая рука",  x: 22, y: 42, w: 0.16, h: 0.12, category: "any", fixed: true },
+  { id: "rightHand", name: "Правая рука", x: 88, y: 42, w: 0.16, h: 0.12, category: "any", fixed: true },
+  { id: "waist",     name: "Пояс",        x: 50, y: 54, w: 0.20, h: 0.06, category: "armor", fixed: true },
+  { id: "feet",      name: "Сапоги",      x: 50, y: 82, w: 0.22, h: 0.10, category: "armor", fixed: true },
+  // Серьги — по бокам головы
+  { id: "earringL",  name: "Серьга Л",    x: 38, y: 14, w: 0.08, h: 0.06, category: "earring", fixed: true },
+  { id: "earringR",  name: "Серьга П",    x: 62, y: 14, w: 0.08, h: 0.06, category: "earring", fixed: true },
+  // Кольца — на руках
+  { id: "ringL",     name: "Кольцо Л",    x: 18, y: 50, w: 0.06, h: 0.05, category: "ring", fixed: true },
+  { id: "ringR",     name: "Кольцо П",    x: 82, y: 50, w: 0.06, h: 0.05, category: "ring", fixed: true },
+  // Браслеты — на запястьях
+  { id: "braceletL", name: "Браслет Л",   x: 18, y: 56, w: 0.08, h: 0.05, category: "bracelet", fixed: true },
+  { id: "braceletR", name: "Браслет П",   x: 82, y: 56, w: 0.08, h: 0.05, category: "bracelet", fixed: true },
+  // Артефакты: 6 штук внизу (было 10 — сократили для места)
+  { id: "artifact1", name: "Артефакт 1",  x: 15, y: 95, w: 0.13, h: 0.07, category: "artifact", fixed: true },
+  { id: "artifact2", name: "Артефакт 2",  x: 32, y: 95, w: 0.13, h: 0.07, category: "artifact", fixed: true },
+  { id: "artifact3", name: "Артефакт 3",  x: 50, y: 95, w: 0.13, h: 0.07, category: "artifact", fixed: true },
+  { id: "artifact4", name: "Артефакт 4",  x: 68, y: 95, w: 0.13, h: 0.07, category: "artifact", fixed: true },
+  { id: "artifact5", name: "Артефакт 5",  x: 85, y: 95, w: 0.13, h: 0.07, category: "artifact", fixed: true },
+  { id: "artifact6", name: "Артефакт 6",  x: 50, y: 104, w: 0.13, h: 0.07, category: "artifact", fixed: true },
 ];
 
 export const ARTIFACT_SLOTS: EquipSlotId[] = [
-  "artifact1", "artifact2", "artifact3", "artifact4", "artifact5",
-  "artifact6", "artifact7", "artifact8", "artifact9", "artifact10",
+  "artifact1", "artifact2", "artifact3", "artifact4", "artifact5", "artifact6",
 ];
+
+// Группы слотов — для проверки совместимости (оружие в любую руку, кольцо в любой ring-слот)
+export const SLOT_GROUPS: Record<string, EquipSlotId[]> = {
+  hands: ["leftHand", "rightHand"],
+  earrings: ["earringL", "earringR"],
+  rings: ["ringL", "ringR"],
+  bracelets: ["braceletL", "braceletR"],
+  artifacts: ARTIFACT_SLOTS,
+};
 
 // Базовые статы героя (без экипировки)
 export const HERO_BASE = {
-  attack: 5,      // урон авто-боя
-  defense: 0,
+  attack: 5,      // урон авто-боя мечом
+  defense: 0,     // физическая защита
   speed: 0,       // ускоряет интервал атаки
   luck: 0,        // добавка к luck boost
+  magPower: 3,    // магическая сила — множитель урона заклинаний
+  magDefense: 0,  // защита от магического урона врага
+  maxHp: 100,     // максимум HP героя
 };
+
+export interface HeroStats {
+  attack: number;
+  defense: number;
+  speed: number;
+  luck: number;
+  magPower: number;
+  magDefense: number;
+  maxHp: number;
+}
 
 // ============================================================================
 // АВТО-БОЙ (правая рука героя)
@@ -441,9 +477,14 @@ export interface EnemyType {
   moneyReward: [number, number]; // [min, max]
   keyDropChance: number;         // шанс что с врага выпадет ржавый ключ
   color: string;
+  // Магические параметры (новое):
+  magDefense: number;            // сопротивление магии 0..0.9 (доля урона, поглощаемой)
+  magDamage: number;             // магический урон по герою при атаке (0 = только физический)
+  weakness?: MagicSchoolId;      // уязвимость к конкретной школе магии (×1.5 урон)
 }
 
 // 4 типа врагов — готическая тема Dark Fantasy, появляются поочерёдно
+// Каждый враг имеет magDefense (сопротивление магии) и magDamage (ответный урон)
 export const ENEMY_TYPES: EnemyType[] = [
   {
     id: "plague",
@@ -454,6 +495,9 @@ export const ENEMY_TYPES: EnemyType[] = [
     moneyReward: [1, 4],
     keyDropChance: 0.02,
     color: "#84cc16",
+    magDefense: 0.1,
+    magDamage: 2,
+    weakness: "fire",   // труха легко горит
   },
   {
     id: "skeleton",
@@ -464,6 +508,9 @@ export const ENEMY_TYPES: EnemyType[] = [
     moneyReward: [2, 6],
     keyDropChance: 0.03,
     color: "#e5e7eb",
+    magDefense: 0.2,
+    magDamage: 3,
+    weakness: "light",  // святой свет разрущает нежить
   },
   {
     id: "gargoyle",
@@ -474,6 +521,9 @@ export const ENEMY_TYPES: EnemyType[] = [
     moneyReward: [4, 12],
     keyDropChance: 0.04,
     color: "#71717a",
+    magDefense: 0.35,
+    magDamage: 6,
+    weakness: "lightning",  // камень трескается от молний
   },
   {
     id: "demon",
@@ -484,6 +534,9 @@ export const ENEMY_TYPES: EnemyType[] = [
     moneyReward: [8, 20],
     keyDropChance: 0.06,
     color: "#dc2626",
+    magDefense: 0.5,
+    magDamage: 12,
+    weakness: "light",   // святая магия против демонов
   },
 ];
 
@@ -495,6 +548,16 @@ export interface BattleEnemy {
   spawnAt: number;
   isElite?: boolean;
   isBoss?: boolean;
+  isFloorBoss?: boolean;     // НОВОЕ — финальный босс этажа (15× HP, 3 фазы)
+  // Активные status effects, наложенные магией:
+  burnUntil?: number;       // горит (DoT огонь) — timestamp окончания
+  burnDamage?: number;      // урон огнём за тик
+  freezeUntil?: number;     // заморожен (медленные атаки) — ts окончания
+  shockUntil?: number;      // удар током (шанс доп. урона) — ts окончания
+  bleedUntil?: number;      // кровотечение (DoT кровь) — ts окончания
+  bleedDamage?: number;
+  // Защита от конкретной школы (临时но после попадания):
+  tempMagDefBonus?: number; // временный бонус к защите от магии
 }
 
 export interface BattleState {
@@ -505,6 +568,24 @@ export interface BattleState {
   enemiesKilled: number;
   lastAttackAt: number;
   lastReward: { xp: number; money: number; key: boolean; enemyName: string } | null;
+  // HP героя (новое):
+  heroHp: number;           // текущее HP
+  heroMaxHp: number;        // максимальное HP (пересчитывается при надевании/снятии брони)
+  // Мана для заклинаний (новое):
+  mana: number;
+  maxMana: number;
+  // Cooldowns заклинаний — timestamp когда можно кастовать снова
+  spellCooldowns: Record<string, number>;
+  // Последний ручной клик по врагу (для combo кликов)
+  lastManualHitAt: number;
+  manualHitCombo: number;
+  // Активное заклинание (последнее применённое, для UI подсветки)
+  lastCastSpell: string | null;
+  lastCastAt: number;
+  // Количество ручных ударов по врагу (статистика)
+  manualHits: number;
+  // Timestamp последнего тика регенерации
+  lastRegenAt: number;
 }
 
 // Базовый интервал атаки (мс) — уменьшается с уровнем и скоростью
@@ -527,6 +608,171 @@ export const BOSS_REWARD_MULT = 5;
 export const BOSS_KEY_DROP_CHANCE = 0.5; // босс часто даёт ключ
 
 // ============================================================================
+// ФИНАЛЬНЫЕ БОССЫ ЭТАЖЕЙ — каждые 50 убийств (DUNGEON_KILLS_PER_FLOOR)
+// ============================================================================
+// Финальный босс этажа сильнее обычного — HP ×15, награды ×10
+// Имеет 3 фазы боя (100-66% / 66-33% / 33-0%) — каждая фаза усиливает атаки
+export const FLOOR_BOSS_INTERVAL = 50;           // каждые 50 убийств
+export const FLOOR_BOSS_HP_MULT = 15;
+export const FLOOR_BOSS_REWARD_MULT = 10;
+export const FLOOR_BOSS_KEY_CHANCE = 1.0;        // гарантированный ключ
+// Названия финальных боссов по этажам
+export const FLOOR_BOSSES: string[] = [
+  "Хранитель Склепа",       // этаж 1
+  "Костяной Лорд",          // этаж 2
+  "Чумной Patriarch",       // этаж 3
+  "Капитан Инквизиции",     // этаж 4
+  "Владыка Катакомб",       // этаж 5
+  "Демон-Предвестник",      // этаж 6
+  "Проклятый Саркофаг",     // этаж 7
+  "Сердце Бездны",          // этаж 8
+  "Трон Крови",             // этаж 9
+  "Лорд Забвения",          // этаж 10 — финальный
+];
+
+// Фазы боя — когда HP босса опускается ниже порога, его атаки усиливаются
+export interface BossPhase {
+  hpThreshold: number;      // % HP ниже которого фаза активна
+  attackMult: number;       // множитель урона по герою
+  speedMult: number;        // множитель скорости атак
+  color: string;            // цвет ауры
+  name: string;
+}
+export const BOSS_PHASES: BossPhase[] = [
+  { hpThreshold: 100, attackMult: 1.0, speedMult: 1.0, color: "#71717a", name: "Спокойствие" },
+  { hpThreshold: 66,  attackMult: 1.5, speedMult: 1.2, color: "#fbbf24", name: "Ярость" },
+  { hpThreshold: 33,  attackMult: 2.5, speedMult: 1.5, color: "#dc2626", name: "Кровавая Месть" },
+];
+
+// ============================================================================
+// ПРЕСТИЖ-ПЕРКИ — перманентные апгрейды за души
+// ============================================================================
+export interface PrestigePerk {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  cost: number;              // стоимость в душах
+  effect: string;            // описание эффекта для UI
+  // ID эффекта для применения в логике
+  effectId: "xp_mult" | "floor_key" | "start_golden" | "crit_mult" | "magic_mult" | "drop_mult";
+  effectValue?: number;
+}
+export const PRESTIGE_PERKS: PrestigePerk[] = [
+  {
+    id: "xp_boost_1",
+    name: "Жажда Знаний I",
+    description: "+10% к XP за убийство врагов",
+    emoji: "📜",
+    cost: 5,
+    effect: "+10% XP",
+    effectId: "xp_mult",
+    effectValue: 0.10,
+  },
+  {
+    id: "xp_boost_2",
+    name: "Жажда Знаний II",
+    description: "+25% к XP за убийство врагов",
+    emoji: "📜",
+    cost: 15,
+    effect: "+25% XP",
+    effectId: "xp_mult",
+    effectValue: 0.25,
+  },
+  {
+    id: "floor_key",
+    name: "Ключевик",
+    description: "При переходе на новый этаж получаешь +1 случайный ключ",
+    emoji: "🗝",
+    cost: 10,
+    effect: "+1 ключ за этаж",
+    effectId: "floor_key",
+  },
+  {
+    id: "start_golden",
+    name: "Золотой Старт",
+    description: "После престижа начинаешь с 1 золотым ключом",
+    emoji: "🌟",
+    cost: 25,
+    effect: "Старт с golden ключом",
+    effectId: "start_golden",
+  },
+  {
+    id: "crit_boost",
+    name: "Око Крови",
+    description: "×2 шанс критического клика",
+    emoji: "💥",
+    cost: 30,
+    effect: "×2 крит шанс",
+    effectId: "crit_mult",
+    effectValue: 2,
+  },
+  {
+    id: "magic_boost",
+    name: "Архимаг",
+    description: "+50% к магической силе героя",
+    emoji: "✨",
+    cost: 35,
+    effect: "+50% magPower",
+    effectId: "magic_mult",
+    effectValue: 0.5,
+  },
+  {
+    id: "drop_boost",
+    name: "Жадность",
+    description: "+20% к шансу выпадения ключа с кликера",
+    emoji: "💰",
+    cost: 20,
+    effect: "+20% ключей с кликера",
+    effectId: "drop_mult",
+    effectValue: 0.20,
+  },
+];
+
+// ============================================================================
+// КОЛЕСО ФОРТУНЫ — мини-игра (1 бесплатный спин/день + платные)
+// ============================================================================
+export interface WheelSegment {
+  id: string;
+  label: string;
+  emoji: string;
+  color: string;
+  weight: number;            // шанс выпадения (сумма = 100)
+  // Тип награды
+  reward: {
+    type: "money" | "key" | "item" | "xp" | "nothing";
+    amount?: number;
+    keyRarity?: KeyRarity;
+    itemRarity?: RarityId;
+  };
+}
+export const WHEEL_SEGMENTS: WheelSegment[] = [
+  { id: "w1", label: "100💰",      emoji: "💰", color: "#fbbf24", weight: 25, reward: { type: "money", amount: 100 } },
+  { id: "w2", label: "Железный",   emoji: "🔑", color: "#94a3b8", weight: 20, reward: { type: "key", keyRarity: "iron" } },
+  { id: "w3", label: "500💰",      emoji: "💰", color: "#d97706", weight: 15, reward: { type: "money", amount: 500 } },
+  { id: "w4", label: "Пусто",      emoji: "🚫", color: "#27272a", weight: 15, reward: { type: "nothing" } },
+  { id: "w5", label: "Бронзовый",  emoji: "🪙", color: "#a16207", weight: 12, reward: { type: "key", keyRarity: "bronze" } },
+  { id: "w6", label: "2000💰",     emoji: "💰", color: "#facc15", weight: 7,  reward: { type: "money", amount: 2000 } },
+  { id: "w7", label: "Epic лут",   emoji: "❖", color: "#a855f7", weight: 4,  reward: { type: "item", itemRarity: "epic" } },
+  { id: "w8", label: "Серебряный", emoji: "🔮", color: "#e5e7eb", weight: 1.5, reward: { type: "key", keyRarity: "silver" } },
+  { id: "w9", label: "Legend лут", emoji: "★", color: "#f59e0b", weight: 0.5, reward: { type: "item", itemRarity: "legendary" } },
+];
+export const WHEEL_FREE_SPIN_PER_DAY = 1;
+export const WHEEL_PAID_SPIN_COST = 500;        // монет за 1 спин
+
+// ============================================================================
+// CLICK STREAM SYSTEM — combo за быстрые клики
+// ============================================================================
+export const CLICK_STREAM_WINDOW_MS = 5000;     // 5 секунд на серию
+export const CLICK_STREAM_THRESHOLD = 30;       // 30 кликов за 5 сек = Bloodlust
+export const CLICK_STREAM_BLOODLUST_MS = 10000; // длительность Bloodlust
+export const CLICK_STREAM_KEY_MULT = 3;         // ×3 ключи во время Bloodlust
+
+// CHARGED CLICK — удержание для мощного удара
+export const CHARGED_CLICK_MS = 1500;           // 1.5 сек зарядки
+export const CHARGED_CLICK_MULT = 5;            // ×5 урон/награда
+
+// ============================================================================
 // ХАРАКТЕРИСТИКИ ПРЕДМЕТОВ
 // ============================================================================
 
@@ -535,6 +781,9 @@ export interface ItemStats {
   defense: number;
   speed: number;
   luck: number;
+  magPower?: number;     // магическая сила (опционально — у посохов/амулетов)
+  magDefense?: number;   // защита от магии (опционально — у колец/плащей)
+  maxHp?: number;        // бонус к HP (опционально — у нагрудников/поясов)
 }
 
 // Базовый множитель стат по редкости
@@ -562,6 +811,7 @@ export interface EquipSet {
 }
 
 export const EQUIP_SETS: EquipSet[] = [
+  // === ОБЫЧНЫЕ СЕТЫ (базовые, 8 шт) ===
   {
     id: "dragon",
     name: "Драконий",
@@ -622,6 +872,79 @@ export const EQUIP_SETS: EquipSet[] = [
     bonus2: { stat: "attack", mult: 0.1 },
     bonus4: { stat: "defense", mult: 0.25 },
   },
+  // === НОВЫЕ РЕДКИЕ СЕТЫ — с магическими параметрами ===
+  {
+    id: "vampire",
+    name: "Вампирский",
+    color: "#991b1b",
+    bonus2: { stat: "attack", mult: 0.2 },
+    bonus4: { stat: "luck", mult: 0.4 },
+    bonus6: { stat: "attack", mult: 0.6 },
+  },
+  {
+    id: "frost",
+    name: "Морозный",
+    color: "#38bdf8",
+    bonus2: { stat: "defense", mult: 0.25 },
+    bonus4: { stat: "speed", mult: 0.4 },
+    bonus6: { stat: "defense", mult: 0.8 },
+  },
+  {
+    id: "storm",
+    name: "Грозовой",
+    color: "#facc15",
+    bonus2: { stat: "speed", mult: 0.25 },
+    bonus4: { stat: "attack", mult: 0.4 },
+    bonus6: { stat: "speed", mult: 0.8 },
+  },
+  // === НОВЫЕ ЭПИЧНЫЕ СЕТЫ — мощные гибридные бонусы ===
+  {
+    id: "inferno",
+    name: "Инфернальный",
+    color: "#f97316",
+    bonus2: { stat: "attack", mult: 0.3 },
+    bonus4: { stat: "attack", mult: 0.6 },
+    bonus6: { stat: "attack", mult: 1.2 },
+  },
+  {
+    id: "divine",
+    name: "Божественный",
+    color: "#fde047",
+    bonus2: { stat: "defense", mult: 0.3 },
+    bonus4: { stat: "luck", mult: 0.6 },
+    bonus6: { stat: "defense", mult: 1.2 },
+  },
+  {
+    id: "abyss",
+    name: "Бездна",
+    color: "#1e1b4b",
+    bonus2: { stat: "luck", mult: 0.3 },
+    bonus4: { stat: "attack", mult: 0.5 },
+    bonus6: { stat: "luck", mult: 1.2 },
+  },
+  {
+    id: "ethereal",
+    name: "Эфирный",
+    color: "#c084fc",
+    bonus2: { stat: "speed", mult: 0.3 },
+    bonus4: { stat: "luck", mult: 0.5 },
+    bonus6: { stat: "speed", mult: 1.0 },
+  },
+  // === НОВЫЕ СЕТЫ для новых типов предметов ===
+  {
+    id: "silverterra",
+    name: "Серебряная Земля",
+    color: "#cbd5e1",
+    bonus2: { stat: "defense", mult: 0.18 },
+    bonus4: { stat: "defense", mult: 0.4 },
+  },
+  {
+    id: "bloodmoon",
+    name: "Кровавая Луна",
+    color: "#b91c1c",
+    bonus2: { stat: "attack", mult: 0.18 },
+    bonus4: { stat: "luck", mult: 0.4 },
+  },
 ];
 
 export const SET_BY_ID: Record<string, EquipSet> = EQUIP_SETS.reduce(
@@ -638,7 +961,12 @@ export const SET_BY_ITEM_KIND: Record<string, string> = {
   armor_waist:   "rogue",
   armor_feet:    "plague",
   amulet:        "mage",
-  artifact:      "shadow", // артефакты по умолчанию
+  artifact:      "shadow",       // артефакты по умолчанию
+  // Новые типы — новые сеты:
+  earring:       "silverterra",  // серьги — Серебряная Земля (DEF бонусы)
+  ring:          "bloodmoon",    // кольца — Кровавая Луна (ATK/LUCK)
+  bracelet:      "storm",        // браслеты — Грозовой (SPD/ATK)
+  cloak:         "vampire",      // плащи — Вампирский (ATK/LUCK)
 };
 
 // ============================================================================
@@ -709,6 +1037,142 @@ export const HERO_SKILLS: HeroSkill[] = [
     emoji: "⚔",
   },
 ];
+
+// ============================================================================
+// МАГИЯ — 6 школ
+// ============================================================================
+// Каждая школа имеет уникальный эффект и открывается на определённом уровне героя.
+// Магия кастуется вручную (клик по кнопке заклинания) — тратит ману и имеет cooldown.
+// Урон = magPower * effectMult * schoolMult, с учётом magDefense врага.
+// Если у врага weakness к школе — урон ×1.5.
+
+export type MagicSchoolId = "fire" | "ice" | "lightning" | "shadow" | "light" | "blood";
+
+export interface Spell {
+  id: MagicSchoolId;
+  name: string;
+  emoji: string;
+  color: string;
+  description: string;
+  unlockLevel: number;
+  manaCost: number;
+  cooldownMs: number;
+  // Базовый множитель урона (умножается на magPower героя)
+  damageMult: number;
+  // Длительность status effect в мс (0 = нет эффекта)
+  effectDurationMs: number;
+  // Тип эффекта
+  effectType: "burn" | "freeze" | "shock" | "heal" | "buff" | "bleed" | "instant";
+  // Доп. параметр эффекта (DoT damage / heal amount / buff mult)
+  effectValue?: number;
+}
+
+export const SPELLS: Spell[] = [
+  {
+    id: "fire",
+    name: "Огненный шар",
+    emoji: "🔥",
+    color: "#f97316",
+    description: "Поджигает врага: средний урон + горит 3 сек (DoT)",
+    unlockLevel: 3,
+    manaCost: 15,
+    cooldownMs: 4000,
+    damageMult: 1.2,
+    effectDurationMs: 3000,
+    effectType: "burn",
+    effectValue: 1.5,  // DoT урон за тик (×magPower)
+  },
+  {
+    id: "ice",
+    name: "Ледяная стрела",
+    emoji: "❄️",
+    color: "#38bdf8",
+    description: "Замораживает врага на 2 сек — атаки героя ускоряются",
+    unlockLevel: 6,
+    manaCost: 18,
+    cooldownMs: 5000,
+    damageMult: 1.0,
+    effectDurationMs: 2000,
+    effectType: "freeze",
+  },
+  {
+    id: "lightning",
+    name: "Цепная молния",
+    emoji: "⚡",
+    color: "#fbbf24",
+    description: "Мгновенный высокий урон + шанс шока (×1.5 след. атака)",
+    unlockLevel: 9,
+    manaCost: 25,
+    cooldownMs: 3000,
+    damageMult: 1.8,
+    effectDurationMs: 1500,
+    effectType: "shock",
+  },
+  {
+    id: "shadow",
+    name: "Теневой вампиризм",
+    emoji: "🌑",
+    color: "#7c3aed",
+    description: "Урон + лечит героя на 30% от нанесённого урона",
+    unlockLevel: 12,
+    manaCost: 30,
+    cooldownMs: 6000,
+    damageMult: 1.4,
+    effectDurationMs: 0,
+    effectType: "instant",
+    effectValue: 0.3,  // доля урона, восстанавливающая HP
+  },
+  {
+    id: "light",
+    name: "Святой клинок",
+    emoji: "☀️",
+    color: "#fef3c7",
+    description: "Святой урон — ×1.5 против нежити и демонов",
+    unlockLevel: 15,
+    manaCost: 35,
+    cooldownMs: 5000,
+    damageMult: 1.5,
+    effectDurationMs: 0,
+    effectType: "instant",
+  },
+  {
+    id: "blood",
+    name: "Кровавая жертва",
+    emoji: "🩸",
+    color: "#dc2626",
+    description: "Жертвует 15 HP героя для колоссального урона (×3 magPower)",
+    unlockLevel: 18,
+    manaCost: 0,            // не тратит ману — тратит HP
+    cooldownMs: 8000,
+    damageMult: 3.0,
+    effectDurationMs: 4000,
+    effectType: "bleed",
+    effectValue: 2.0,       // DoT урон
+  },
+];
+
+export const SPELL_BY_ID: Record<MagicSchoolId, Spell> = SPELLS.reduce(
+  (acc, s) => { acc[s.id] = s; return acc; },
+  {} as Record<MagicSchoolId, Spell>,
+);
+
+// Базовая мана и регенерация
+export const MANA_BASE = 50;
+export const MANA_PER_LEVEL = 5;
+export const MANA_REGEN_PER_SEC = 3;   // восстановление маны в секунду
+
+// Базовый HP героя и регенерация
+export const HP_REGEN_PER_SEC = 1;     // пассивная регенерация HP
+
+// Множители урона для weakness
+export const WEAKNESS_MULT = 1.5;
+export const RESIST_MULT = 0.5;        // если враг имеет высокую magDefense (>0.7) — урон ×0.5
+
+// Параметры ручного клика по врагу
+export const MANUAL_HIT_COOLDOWN_MS = 200;    // минимальная задержка между кликами
+export const MANUAL_HIT_COMBO_WINDOW_MS = 600; // окно для combo
+export const MANUAL_HIT_COMBO_BONUS = 0.15;    // +15% урон за каждый комбо-клик (до ×3)
+export const MANUAL_HIT_MAX_COMBO_MULT = 3;
 
 // ============================================================================
 // ПОДЗЕМЕЛЬЯ / ЭТАЖИ

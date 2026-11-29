@@ -2,17 +2,22 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useGameStore } from "@/lib/game/store";
+import { type RarityId } from "@/lib/game/config";
+
+// Floating Action Button для быстрой продажи мусора.
+// Продаёт common/uncommon/rare/epic (НЕ legendary/mythic/divine) из инвентаря (СУМКИ).
+// Экипировка героя НЕ трогается.
+const JUNK_RARITIES: RarityId[] = ["common", "uncommon", "rare", "epic"];
 
 export default function QuickSellFab() {
   const inventory = useGameStore((s) => s.inventory);
-  const sellAllByRarity = useGameStore((s) => s.sellAllByRarity);
-  const selectedKey = useGameStore((s) => s.selectedKey);
+  const sellJunk = useGameStore((s) => s.sellJunk);
 
-  const commonStacks = inventory.filter((s) => s.rarity === "common");
-  const commonCount = commonStacks.reduce((s, st) => s + st.count, 0);
-  const commonValue = commonStacks.reduce((s, st) => s + st.baseValue * st.count, 0);
+  const junkStacks = inventory.filter((s) => JUNK_RARITIES.includes(s.rarity));
+  const junkCount = junkStacks.reduce((s, st) => s + st.count, 0);
+  const junkValue = junkStacks.reduce((s, st) => s + st.baseValue * st.count, 0);
 
-  if (commonCount === 0) return null;
+  if (junkCount === 0) return null;
 
   return (
     <AnimatePresence>
@@ -20,12 +25,12 @@ export default function QuickSellFab() {
         initial={{ opacity: 0, scale: 0.8, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.8, y: 20 }}
-        onClick={() => sellAllByRarity("common")}
-        className="fab gothic-ornate-btn bg-emerald-800 hover:bg-emerald-700 text-emerald-100"
-        title={`Продать ${commonCount} common за ${commonValue}💰`}
+        onClick={() => sellJunk()}
+        className="fab btn-cursed-silver"
+        title={`Продать ${junkCount} мусорных предметов (common/uncommon/rare/epic) за ${junkValue}💰. Legendary+ остаются. Экипировка героя не трогается.`}
       >
         <span className="text-base">💰</span>
-        <span>Продать common ({commonValue.toLocaleString("ru-RU")}💰)</span>
+        <span>Продать мусор ({junkValue.toLocaleString("ru-RU")}💰)</span>
       </motion.button>
     </AnimatePresence>
   );

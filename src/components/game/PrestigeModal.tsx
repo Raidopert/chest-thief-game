@@ -6,6 +6,7 @@ import {
   PRESTIGE_CONFIG,
   calculatePrestigeMult,
   DUNGEON_KILLS_PER_FLOOR,
+  PRESTIGE_PERKS,
 } from "@/lib/game/config";
 
 interface Props {
@@ -18,6 +19,8 @@ export default function PrestigeModal({ open, onClose }: Props) {
   const battle = useGameStore((s) => s.battle);
   const prestige = useGameStore((s) => s.prestige);
   const prestigeReset = useGameStore((s) => s.prestigeReset);
+  const prestigePerks = useGameStore((s) => s.prestigePerks);
+  const buyPrestigePerk = useGameStore((s) => s.buyPrestigePerk);
 
   if (!open) return null;
 
@@ -135,18 +138,14 @@ export default function PrestigeModal({ open, onClose }: Props) {
         <div className="flex gap-2">
           <button
             onClick={onClose}
-            className="flex-1 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold transition-colors"
+            className="btn-cursed-silver flex-1 px-3 py-2 rounded-lg text-xs font-bold"
           >
             Отмена
           </button>
           <button
             onClick={handlePrestige}
             disabled={!canPrestige}
-            className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
-              canPrestige
-                ? "bg-gradient-to-b from-purple-700 to-purple-900 hover:from-purple-600 hover:to-purple-800 text-white shadow-[0_0_20px_rgba(168,85,247,0.4)]"
-                : "bg-zinc-800 text-zinc-600 cursor-not-allowed"
-            }`}
+            className={`btn-royal-velvet flex-1 px-3 py-2 rounded-lg text-xs font-bold ${!canPrestige ? "opacity-40 cursor-not-allowed" : ""}`}
           >
             {canPrestige ? "💀 Принести жертву" : `Нужно ${PRESTIGE_CONFIG.minSoulsToPrestige}+ душ`}
           </button>
@@ -157,6 +156,56 @@ export default function PrestigeModal({ open, onClose }: Props) {
             Прогрессируй дальше — поднимай этажи, убивай боссов, качай героя
           </p>
         )}
+
+        {/* === Секция престиж-перков === */}
+        <div className="mt-4 pt-4 border-t border-purple-900/30">
+          <div className="text-[11px] uppercase tracking-widest text-amber-400/80 font-mono mb-2">
+            🛒 Перманентные перки (за души)
+          </div>
+          <div className="text-[10px] text-zinc-500 font-mono mb-2">
+            Доступно душ: {prestige.souls}
+          </div>
+          <div className="grid grid-cols-1 gap-1.5 max-h-60 overflow-y-auto">
+            {PRESTIGE_PERKS.map((perk) => {
+              const owned = prestigePerks.includes(perk.id);
+              const canBuy = !owned && prestige.souls >= perk.cost;
+              return (
+                <button
+                  key={perk.id}
+                  onClick={() => buyPrestigePerk(perk.id)}
+                  disabled={owned || !canBuy}
+                  className={`relative flex items-center gap-2 p-2 rounded-lg transition-all text-left ${
+                    owned
+                      ? "bg-emerald-950/40 border border-emerald-700/40 opacity-70"
+                      : canBuy
+                        ? "bg-purple-950/30 border border-purple-700/40 hover:bg-purple-900/40 cursor-pointer"
+                        : "bg-zinc-900/40 border border-zinc-800 opacity-50 cursor-not-allowed"
+                  }`}
+                  title={perk.description}
+                >
+                  <span className="text-base">{perk.emoji}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-[11px] font-bold truncate ${owned ? "text-emerald-300" : "text-zinc-200"}`}>
+                      {perk.name}
+                    </div>
+                    <div className="text-[9px] text-zinc-500 font-mono truncate">
+                      {perk.description}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    {owned ? (
+                      <span className="text-[10px] text-emerald-400 font-mono">✓ куплен</span>
+                    ) : (
+                      <span className={`text-[10px] font-mono font-bold ${canBuy ? "text-purple-300" : "text-zinc-600"}`}>
+                        {perk.cost} душ
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </motion.div>
     </motion.div>
   );

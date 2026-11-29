@@ -9,16 +9,21 @@ import {
   ENEMY_TYPES,
   HERO_BASE,
   HERO_SKILLS,
+  SPELLS,
   type ItemStats,
+  type MagicSchoolId,
 } from "@/lib/game/config";
 import { assetUrl } from "@/lib/utils";
 
 // Вычисление статов героя (дублирует логику store, чтобы не вызывать селектор-функцию)
-function computeStats(equipped: Record<string, { stats: ItemStats } | undefined>, heroLevel: number): ItemStats {
+function computeStats(equipped: Record<string, { stats: ItemStats } | undefined>, heroLevel: number) {
   let atk = HERO_BASE.attack + heroLevel;
   let def = HERO_BASE.defense;
   let spd = HERO_BASE.speed;
   let luk = HERO_BASE.luck;
+  let magP = HERO_BASE.magPower + Math.floor(heroLevel * 0.5);
+  let magD = HERO_BASE.magDefense;
+  let maxHp = HERO_BASE.maxHp + heroLevel * 8;
   for (const key of Object.keys(equipped)) {
     const item = equipped[key];
     if (!item) continue;
@@ -26,8 +31,11 @@ function computeStats(equipped: Record<string, { stats: ItemStats } | undefined>
     def += item.stats.defense;
     spd += item.stats.speed;
     luk += item.stats.luck;
+    magP += item.stats.magPower ?? 0;
+    magD += item.stats.magDefense ?? 0;
+    maxHp += item.stats.maxHp ?? 0;
   }
-  return { attack: atk, defense: def, speed: spd, luck: luk };
+  return { attack: atk, defense: def, speed: spd, luck: luk, magPower: magP, magDefense: magD, maxHp };
 }
 
 export default function AutoBattle() {
@@ -115,14 +123,55 @@ export default function AutoBattle() {
   const hpPct = Math.max(0, (enemyHp / enemyMaxHp) * 100);
 
   const xpPct = Math.min(100, (battle.heroXp / battle.heroXpNext) * 100);
+  // HP и мана героя
+  const heroHpPct = Math.max(0, (battle.heroHp / battle.heroMaxHp) * 100);
+  const manaPct = Math.max(0, (battle.mana / battle.maxMana) * 100);
 
   const ultCooldownUntil = useGameStore((s) => s.ultCooldownUntil);
   const ultAction = useGameStore((s) => s.useUlt);
+  const manualHitEnemy = useGameStore((s) => s.manualHitEnemy);
+  const castSpell = useGameStore((s) => s.castSpell);
   const [ultNow, setUltNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setUltNow(Date.now()), 250); return () => clearInterval(t); }, []);
   const ultReady = ultNow >= ultCooldownUntil;
   const ultRemaining = ultReady ? 0 : Math.ceil((ultCooldownUntil - ultNow) / 1000);
   const weaponEmoji = equippedRight?.emoji ?? "✊";
+
+  // === Обработчик ручного клика по врагу ===
+  const [manualHitFx, setManualHitFx] = useState<{ id: number; crit: boolean; combo: number } | null>(null);
+  const handleEnemyClick = () => {
+    const result = manualHitEnemy();
+    if (result.damage > 0) {
+      setManualHitFx({ id: Date.now(), crit: result.crit, combo: result.combo });
+      setHitFlash(true);
+      // спавним частицы если убил или крит
+      if (result.crit || result.killed) {
+        const count = result.crit ? 10 : 6;
+        const newParts = Array.from({ length: count }, () => ({
+          id: ++particleCounter.current,
+          dx: (Math.random() - 0.5) * 100,
+          dy: -25 - Math.random() * 60,
+          size: 4 + Math.random() * 6,
+          rotate: (Math.random() - 0.5) * 360,
+        }));
+        setBloodParticles(newParts);
+      }
+      setTimeout(() => setManualHitFx(null), 350);
+      setTimeout(() => setHitFlash(false), 200);
+    }
+  };
+
+  // Анимация каста заклинания
+  const [castFx, setCastFx] = useState<{ id: number; spellId: MagicSchoolId } | null>(null);
+  const handleCastSpell = (spellId: MagicSchoolId) => {
+    const ok = castSpell(spellId);
+    if (ok) {
+      setCastFx({ id: Date.now(), spellId });
+      setTimeout(() => setCastFx(null), 600);
+    }
+  };
+  const [nowTick, setNowTick] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNowTick(Date.now()), 100); return () => clearInterval(t); }, []);
 
   return (
     <div
@@ -383,15 +432,42 @@ export default function AutoBattle() {
                 )}
 
                 <motion.div
-                  className="text-5xl md:text-6xl relative"
+                  className="text-5xl md:text-6xl relative cursor-pointer select-none"
                   style={{
                     filter: `drop-shadow(0 0 8px ${currentEnemyType.color})`,
                     transform: battle.currentEnemy.isBoss ? "scale(1.4)" : battle.currentEnemy.isElite ? "scale(1.15)" : "scale(1)",
                   }}
                   animate={hitFlash ? { x: [0, 6, -6, 0], scale: battle.currentEnemy.isBoss ? [1.4, 1.3, 1.45, 1.4] : battle.currentEnemy.isElite ? [1.15, 1.05, 1.2, 1.15] : [1, 0.95, 1.05, 1] } : {}}
                   transition={{ duration: 0.15 }}
+                  onClick={handleEnemyClick}
+                  title="Кликай по врагу для ручного урона!"
                 >
                   {currentEnemyType.emoji}
+                  {/* Подсказка "кликай" — пульсирующая точка */}
+                  <motion.div
+                    className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500"
+                    animate={{ scale: [1, 1.5, 1], opacity: [0.6, 1, 0.6] }}
+                    transition={{ duration: 1.2, repeat: Infinity }}
+                  />
+                  {/* Floating number от ручного клика */}
+                  <AnimatePresence>
+                    {manualHitFx && (
+                      <motion.div
+                        key={manualHitFx.id}
+                        className="absolute left-1/2 top-0 -translate-x-1/2 text-sm font-bold whitespace-nowrap pointer-events-none"
+                        style={{
+                          color: manualHitFx.crit ? "#fbbf24" : "#fef2f2",
+                          textShadow: "0 1px 3px rgba(0,0,0,1)",
+                          fontSize: manualHitFx.crit ? "1.1rem" : "0.85rem",
+                        }}
+                        initial={{ opacity: 1, y: 0, scale: 0.8 }}
+                        animate={{ opacity: 0, y: -40, scale: 1.2 }}
+                        transition={{ duration: 0.35, ease: "easeOut" }}
+                      >
+                        {manualHitFx.crit ? "КРИТ! " : ""}−{manualHitFx.combo > 1 ? `×${manualHitFx.combo}` : ""}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
                 <div
                   className="text-[10px] font-mono mt-1 relative font-bold"
@@ -555,6 +631,38 @@ export default function AutoBattle() {
       {/* Параметры героя под картинкой */}
       <ComboIndicator />
       <div className="mt-3 space-y-2">
+        {/* HP и Мана бары героя */}
+        <div className="grid grid-cols-2 gap-2">
+          {/* HP */}
+          <div>
+            <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
+              <span className="text-red-400">❤ HP</span>
+              <span className="text-zinc-400">{Math.round(battle.heroHp)}/{battle.heroMaxHp}</span>
+            </div>
+            <div className="h-2 bg-black/60 rounded-full overflow-hidden border border-red-900/40">
+              <motion.div
+                className={`h-full ${heroHpPct < 25 ? "bg-red-500 animate-pulse" : "bg-gradient-to-r from-red-700 to-red-400"}`}
+                animate={{ width: `${heroHpPct}%` }}
+                transition={{ duration: 0.3 }}
+              />
+            </div>
+          </div>
+          {/* Мана */}
+          <div>
+            <div className="flex items-center justify-between text-[9px] font-mono mb-0.5">
+              <span className="text-cyan-400">🔷 Мана</span>
+              <span className="text-zinc-400">{Math.round(battle.mana)}/{battle.maxMana}</span>
+            </div>
+            <div className="h-2 bg-black/60 rounded-full overflow-hidden border border-cyan-900/40">
+              <motion.div
+                className="h-full bg-gradient-to-r from-cyan-700 to-cyan-400"
+                animate={{ width: `${manaPct}%` }}
+                transition={{ duration: 0.3 }}
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Уровень + XP бар */}
         <div>
           <div className="flex items-center justify-between text-[10px] font-mono mb-1">
@@ -574,8 +682,8 @@ export default function AutoBattle() {
           </div>
         </div>
 
-        {/* Статы в строку */}
-        <div className="grid grid-cols-4 gap-1 text-center text-[10px] font-mono">
+        {/* Статы в строку — 6 параметров */}
+        <div className="grid grid-cols-6 gap-1 text-center text-[9px] font-mono">
           <div className="rounded bg-black/30 py-1 border border-red-900/30">
             <div className="text-red-400">⚔ АТК</div>
             <div className="text-zinc-200 font-bold">{heroStats.attack}</div>
@@ -592,18 +700,32 @@ export default function AutoBattle() {
             <div className="text-yellow-400">🍀 УДЧ</div>
             <div className="text-zinc-200 font-bold">{heroStats.luck}</div>
           </div>
+          <div className="rounded bg-black/30 py-1 border border-purple-900/30">
+            <div className="text-purple-400">✨ МАГ</div>
+            <div className="text-zinc-200 font-bold">{(heroStats as any).magPower}</div>
+          </div>
+          <div className="rounded bg-black/30 py-1 border border-cyan-900/30">
+            <div className="text-cyan-400">🛡 ЗАЩ.М</div>
+            <div className="text-zinc-200 font-bold">{(heroStats as any).magDefense}</div>
+          </div>
         </div>
 
-        {/* Навыки героя — открываются с ростом уровня */}
-        {/* Кнопка Ульт */}
+        {/* === Панель магии — 6 заклинаний === */}
+        <SpellsPanel
+          heroLevel={battle.heroLevel}
+          mana={battle.mana}
+          heroHp={battle.heroHp}
+          spellCooldowns={battle.spellCooldowns}
+          nowTick={nowTick}
+          onCast={handleCastSpell}
+          castFx={castFx}
+        />
+
+        {/* Кнопка Ульт — премиум стиль */}
         <button
           onClick={() => ultAction()}
           disabled={!ultReady}
-          className={`w-full py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all ${
-            ultReady
-              ? 'bg-gradient-to-r from-amber-700 to-yellow-600 hover:from-amber-600 hover:to-yellow-500 text-white shadow-[0_0_15px_rgba(251,191,36,0.4)] animate-pulse'
-              : 'bg-zinc-800 text-zinc-600 cursor-not-allowed'
-          }`}
+          className={`btn-infernal-bronze w-full py-2 rounded-lg text-xs font-bold uppercase tracking-wider ${!ultReady ? "opacity-40 cursor-not-allowed" : ""}`}
         >
           {ultReady ? '⚡ УЛЬТ (×3 награда)' : `⚡ Перезарядка: ${ultRemaining}с`}
         </button>
@@ -733,5 +855,104 @@ function ComboIndicator() {
         </span>
       )}
     </motion.div>
+  );
+}
+
+// === Панель магии — 6 заклинаний ===
+function SpellsPanel({
+  heroLevel,
+  mana,
+  heroHp,
+  spellCooldowns,
+  nowTick,
+  onCast,
+  castFx,
+}: {
+  heroLevel: number;
+  mana: number;
+  heroHp: number;
+  spellCooldowns: Record<string, number>;
+  nowTick: number;
+  onCast: (spellId: MagicSchoolId) => void;
+  castFx: { id: number; spellId: MagicSchoolId } | null;
+}) {
+  return (
+    <div>
+      <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-mono mb-1">
+        Магия
+      </div>
+      <div className="grid grid-cols-6 gap-1">
+        {SPELLS.map((spell) => {
+          const unlocked = heroLevel >= spell.unlockLevel;
+          const cooldownUntil = spellCooldowns[spell.id] ?? 0;
+          const onCooldown = nowTick < cooldownUntil;
+          const remainingSec = onCooldown ? Math.ceil((cooldownUntil - nowTick) / 1000) : 0;
+          const isBlood = spell.id === "blood";
+          const resource = isBlood ? `${Math.round(heroHp)} HP` : `${Math.round(mana)}/${spell.manaCost}🔷`;
+          const resourceOk = isBlood ? heroHp > 20 : mana >= spell.manaCost;
+          const canCast = unlocked && !onCooldown && resourceOk;
+          const casting = castFx?.spellId === spell.id;
+          return (
+            <button
+              key={spell.id}
+              onClick={() => onCast(spell.id)}
+              disabled={!canCast}
+              className={`relative rounded-md p-1 text-center transition-all ${
+                casting ? "scale-110" : ""
+              } ${unlocked ? "" : "opacity-50"}`}
+              style={{
+                background: unlocked ? spell.color + "20" : "rgba(0,0,0,0.4)",
+                border: `1px solid ${unlocked ? spell.color + "aa" : "#27272a"}`,
+                boxShadow: canCast ? `0 0 8px ${spell.color}66` : "none",
+                cursor: canCast ? "pointer" : "not-allowed",
+              }}
+              title={`${spell.name} — ${spell.description}${unlocked ? "" : ` (откроется на ур. ${spell.unlockLevel})`}`}
+            >
+              <motion.div
+                className="text-base leading-none"
+                animate={casting ? { scale: [1, 1.5, 1], y: [0, -10, 0] } : {}}
+                transition={{ duration: 0.5 }}
+              >
+                {unlocked ? spell.emoji : "🔒"}
+              </motion.div>
+              <div
+                className="text-[8px] font-mono leading-tight mt-0.5"
+                style={{ color: unlocked ? spell.color : "#64748b" }}
+              >
+                {spell.name.split(" ")[0]}
+              </div>
+              {!unlocked && (
+                <div className="text-[7px] text-zinc-600 font-mono leading-none mt-0.5">
+                  ур.{spell.unlockLevel}
+                </div>
+              )}
+              {unlocked && (
+                <div className={`text-[7px] font-mono leading-none mt-0.5 ${resourceOk ? "text-zinc-500" : "text-red-500"}`}>
+                  {isBlood ? "−15❤" : `${spell.manaCost}🔷`}
+                </div>
+              )}
+              {onCooldown && (
+                <div className="absolute inset-0 bg-black/70 rounded-md flex items-center justify-center text-[9px] font-mono text-zinc-300">
+                  {remainingSec}с
+                </div>
+              )}
+              {casting && (
+                <motion.div
+                  className="absolute inset-0 rounded-md pointer-events-none"
+                  style={{ background: `radial-gradient(circle, ${spell.color}aa 0%, transparent 70%)` }}
+                  initial={{ opacity: 0.8, scale: 0.5 }}
+                  animate={{ opacity: 0, scale: 1.8 }}
+                  transition={{ duration: 0.5 }}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {/* Подсказка — клик по врагу */}
+      <div className="text-[9px] text-zinc-600 font-mono text-center mt-1">
+        💡 Кликай по врагу — ручной урон мечом
+      </div>
+    </div>
   );
 }
